@@ -1,0 +1,1196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>RAG Document Q&amp;A — Ask Your Documents</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        --bg: #eef1ee;
+        --panel: #ffffff;
+        --panel-2: #e9efe9;
+        --ink: #14201a;
+        --ink-2: #46564c;
+        --line: #d3ddd2;
+        --accent: #0b6e4f;
+        --accent-2: #0e8a5f;
+        --accent-ink: #ffffff;
+        --accent-soft: #d8eee1;
+        --teal: #0f766e;
+        --teal-soft: #d3ece9;
+        --amber: #b45309;
+        --amber-soft: #fbeed3;
+        --violet: #6d4fc2;
+        --violet-soft: #e6def7;
+        --hero-bg: #0b1a12;
+        --hero-bg-2: #123324;
+        --hero-ink: #f2f7f2;
+        --hero-ink-2: #b9cec0;
+        --hero-line: rgba(255,255,255,.14);
+        --code-bg: #101713;
+        --code-ink: #d9e8dd;
+        --code-dim: #7d9687;
+        --code-key: #8fd6ae;
+        --danger: #b3261e;
+        --radius: 16px;
+        --shadow: 0 1px 2px rgba(20, 32, 26, .05), 0 12px 32px rgba(20, 32, 26, .08);
+        --shadow-lg: 0 2px 4px rgba(11, 26, 18, .18), 0 24px 56px rgba(11, 26, 18, .28);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b100d;
+          --panel: #151d17;
+          --panel-2: #1b251e;
+          --ink: #e8f0e9;
+          --ink-2: #a5b6a9;
+          --line: #2a372c;
+          --accent: #34c98d;
+          --accent-2: #34c98d;
+          --accent-ink: #07130c;
+          --accent-soft: #1c3327;
+          --teal: #2dd4bf;
+          --teal-soft: #14332f;
+          --amber: #e2a63d;
+          --amber-soft: #38300f;
+          --violet: #b39df5;
+          --violet-soft: #2c2547;
+          --hero-bg: #08130d;
+          --hero-bg-2: #0f2a1b;
+          --code-bg: #080d0a;
+          --code-ink: #d9e8dd;
+          --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.35);
+          --shadow-lg: 0 2px 4px rgba(0,0,0,.5), 0 24px 56px rgba(0,0,0,.5);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { scroll-behavior: smooth; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        line-height: 1.55;
+        -webkit-font-smoothing: antialiased;
+      }
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]), textarea, label.file-btn { min-height: 2.25rem; }
+      button { font: inherit; cursor: pointer; }
+      .wrap { max-width: 1200px; margin: 0 auto; padding: 0 20px 72px; }
+
+      /* ---------- Hero ---------- */
+      .hero {
+        margin-top: 22px;
+        background: linear-gradient(135deg, var(--hero-bg) 0%, var(--hero-bg-2) 88%);
+        color: var(--hero-ink);
+        border-radius: 24px;
+        box-shadow: var(--shadow-lg);
+        overflow: hidden;
+        position: relative;
+      }
+      .hero::before {
+        content: ""; position: absolute; inset: 0; pointer-events: none;
+        background-image: radial-gradient(rgba(255,255,255,.13) 1px, transparent 1.4px);
+        background-size: 22px 22px;
+        -webkit-mask-image: linear-gradient(120deg, transparent 30%, #000 100%);
+        mask-image: linear-gradient(120deg, transparent 30%, #000 100%);
+      }
+      .hero-inner {
+        position: relative; display: grid; grid-template-columns: 1.05fr .95fr;
+        gap: 28px; align-items: center; padding: 44px 44px 40px;
+      }
+      @media (max-width: 860px) { .hero-inner { grid-template-columns: 1fr; padding: 32px 24px 30px; } }
+      .hero-pill {
+        display: inline-flex; align-items: center; gap: 8px;
+        border: 1px solid var(--hero-line); border-radius: 999px;
+        padding: 6px 13px; font-family: "IBM Plex Mono", monospace;
+        font-size: .74rem; letter-spacing: .04em; color: var(--hero-ink-2);
+        background: rgba(255,255,255,.05); margin-bottom: 18px;
+      }
+      .hero-pill .dot { width: 8px; height: 8px; border-radius: 50%; background: #3ddc97; flex: none; }
+      .hero h1 {
+        font-size: clamp(2.1rem, 5vw, 3.4rem);
+        line-height: 1.04; letter-spacing: -0.025em;
+        margin: 0 0 14px; font-weight: 800;
+      }
+      .hero h1 .hl { color: #3ddc97; }
+      .hero p.lede { font-size: 1.06rem; line-height: 1.6; color: var(--hero-ink-2); max-width: 56ch; margin: 0 0 22px; }
+      .hero p.lede strong { color: var(--hero-ink); }
+      .hero-ctas { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 24px; }
+      .hero-ctas a {
+        text-decoration: none; font-weight: 700; border-radius: 10px;
+        padding: 12px 20px; min-height: 46px; display: inline-flex; align-items: center;
+      }
+      .hero-ctas a.primary { background: #3ddc97; color: #07130c; }
+      .hero-ctas a.primary:hover { background: #5ce8ab; }
+      .hero-ctas a.ghost { border: 1.5px solid var(--hero-line); color: var(--hero-ink); }
+      .hero-ctas a.ghost:hover { border-color: rgba(255,255,255,.45); }
+      .hero-facts { display: flex; flex-wrap: wrap; gap: 8px 22px; font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--hero-ink-2); }
+      .hero-facts b { color: var(--hero-ink); font-weight: 600; }
+      .hero-art { width: 100%; height: auto; display: block; }
+      @media (prefers-reduced-motion: no-preference) {
+        .hero-art .float-a { animation: floaty 5.5s ease-in-out infinite; }
+        .hero-art .float-b { animation: floaty 6.5s ease-in-out infinite reverse; }
+        .hero-pill .dot { animation: pulse-dot 2.2s ease-in-out infinite; }
+      }
+      @keyframes floaty { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-7px); } }
+      @keyframes pulse-dot { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+
+      /* ---------- Pipeline cards ---------- */
+      .pipeline-head { display: flex; align-items: baseline; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin: 38px 0 14px; }
+      .pipeline-head h2 { font-size: 1.45rem; letter-spacing: -0.01em; margin: 0; }
+      .pipeline-head p { margin: 0; color: var(--ink-2); font-size: .92rem; font-family: "IBM Plex Mono", monospace; }
+      .pipeline {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 26px;
+        margin: 0 0 34px;
+      }
+      .step {
+        --c: var(--accent); --csoft: var(--accent-soft);
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 20px; box-shadow: var(--shadow); position: relative;
+        transition: transform .18s ease, box-shadow .18s ease;
+      }
+      .step:hover { transform: translateY(-3px); box-shadow: var(--shadow-lg); }
+      .step.s2 { --c: var(--teal); --csoft: var(--teal-soft); }
+      .step.s3 { --c: var(--amber); --csoft: var(--amber-soft); }
+      .step.s4 { --c: var(--violet); --csoft: var(--violet-soft); }
+      .step { transition: border-color .3s ease, box-shadow .3s ease, transform .18s ease, background .3s ease; }
+      .step.is-running { border-color: var(--c); box-shadow: 0 0 0 3px var(--csoft), 0 14px 34px rgba(11,26,18,.16); transform: translateY(-4px); }
+      .step.is-running .icon { background: var(--c); }
+      .step.is-running .icon svg { stroke: #fff; }
+      .step.is-done { border-color: var(--c); }
+      .step.is-done .num::after { content: " · done ✓"; color: var(--c); }
+      .step .live-dot { display:none; width:8px; height:8px; border-radius:50%; background: var(--c); margin-left:6px; vertical-align: middle; }
+      .step.is-running .live-dot { display:inline-block; animation: pulse-dot 0.9s ease-in-out infinite; }
+      .pipeline-live-bar { display:flex; align-items:center; gap:10px; background: var(--panel); border:1px solid var(--line); border-radius:999px; padding:9px 14px; margin:0 0 14px; font-family:"IBM Plex Mono", monospace; font-size:.82rem; color: var(--ink-2); box-shadow: var(--shadow); min-height:42px; }
+      .pipeline-live-bar .pulse { width:9px; height:9px; border-radius:50%; background: var(--accent); flex:none; }
+      .pipeline-live-bar.is-busy .pulse { animation: pulse-dot 0.8s ease-in-out infinite; background:#e2a63d; }
+      .pipeline-live-bar.is-done .pulse { background: var(--accent); }
+      .pipeline-live-bar b { color: var(--ink); }
+      .step:not(:last-child)::after {
+        content: "→"; position: absolute; right: -22px; top: 50%; transform: translateY(-50%);
+        font-size: 1.15rem; font-weight: 800; color: var(--ink-2); z-index: 1;
+      }
+      .step .icon {
+        width: 46px; height: 46px; border-radius: 12px; background: var(--csoft);
+        display: flex; align-items: center; justify-content: center; margin-bottom: 12px;
+      }
+      .step .icon svg { width: 24px; height: 24px; stroke: var(--c); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .step .num {
+        font-family: "IBM Plex Mono", monospace; font-size: .7rem; font-weight: 600;
+        color: var(--c); letter-spacing: .08em; text-transform: uppercase;
+      }
+      .step h3 { margin: 3px 0 4px; font-size: 1.12rem; }
+      .step p { margin: 0; font-size: .86rem; color: var(--ink-2); }
+      .step .viz { margin-top: 12px; }
+      .step .stat {
+        font-family: "IBM Plex Mono", monospace; font-size: 1.7rem; font-weight: 600;
+        color: var(--ink); display: block; margin-top: 12px; line-height: 1.1;
+      }
+      .step .stat small { font-size: .74rem; color: var(--ink-2); font-weight: 400; }
+      .viz-chunks { display: grid; gap: 5px; }
+      .viz-chunks i { display: block; height: 7px; border-radius: 99px; background: var(--csoft); }
+      .viz-chunks i:nth-child(1) { width: 92%; background: var(--c); opacity: .85; }
+      .viz-chunks i:nth-child(2) { width: 74%; background: var(--c); opacity: .55; }
+      .viz-chunks i:nth-child(3) { width: 84%; background: var(--c); opacity: .3; }
+      .viz-bars { display: flex; align-items: flex-end; gap: 5px; height: 26px; }
+      .viz-bars i { flex: 1; border-radius: 3px 3px 0 0; background: var(--c); }
+      .viz-rank { display: grid; gap: 5px; }
+      .viz-rank i { display: block; height: 7px; border-radius: 99px; background: var(--c); }
+      .viz-rank i:nth-child(1) { width: 96%; }
+      .viz-rank i:nth-child(2) { width: 62%; opacity: .55; }
+      .viz-rank i:nth-child(3) { width: 38%; opacity: .3; }
+      .viz-answer { font-size: .8rem; color: var(--ink-2); background: var(--panel-2); border-radius: 8px; padding: 8px 10px; }
+      .viz-answer b { color: var(--c); font-family: "IBM Plex Mono", monospace; font-size: .72rem; }
+      @media (max-width: 900px) { .pipeline { grid-template-columns: 1fr 1fr; } .step:not(:last-child)::after { display: none; } }
+      @media (max-width: 480px) { .pipeline { grid-template-columns: 1fr; } }
+      @media (prefers-reduced-motion: reduce) { .step { transition: none; } .step:hover { transform: none; } }
+
+      /* ---------- Main grid ---------- */
+      .main-grid { display: grid; grid-template-columns: 380px 1fr; gap: 20px; align-items: start; }
+      @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+      .card {
+        background: var(--panel); border: 1px solid var(--line);
+        border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px;
+      }
+      .card + .card { margin-top: 20px; }
+      .card { padding: 24px; }
+      .card h2 { font-size: 1.22rem; margin: 0 0 4px; letter-spacing: -0.01em; }
+      .card-head { display: flex; align-items: center; gap: 12px; margin-bottom: 4px; }
+      .card-head .icon {
+        width: 40px; height: 40px; border-radius: 11px; background: var(--accent-soft); flex: none;
+        display: flex; align-items: center; justify-content: center;
+      }
+      .card-head .icon svg { width: 21px; height: 21px; stroke: var(--accent); fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+      .card-head h2 { margin: 0; }
+      .demo-guide { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 0 0 16px; }
+      @media (max-width: 560px) { .demo-guide { grid-template-columns: 1fr; } }
+      .demo-guide div { background: var(--panel-2); border-radius: 10px; padding: 10px 12px; font-size: .82rem; color: var(--ink-2); }
+      .demo-guide b { display: block; color: var(--ink); font-size: .86rem; margin-bottom: 1px; }
+      .demo-guide b span { color: var(--accent); font-family: "IBM Plex Mono", monospace; margin-right: 5px; }
+      .card .sub { color: var(--ink-2); font-size: .9rem; margin: 0 0 14px; }
+      .mono { font-family: "IBM Plex Mono", monospace; }
+
+      /* ---------- Documents ---------- */
+      .doc-list { list-style: none; margin: 0 0 6px; padding: 0; display: grid; gap: 8px; }
+      .doc-item {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--panel-2); border: 1px solid var(--line);
+        border-radius: 8px; padding: 10px 12px;
+      }
+      .doc-item .meta { flex: 1; min-width: 0; }
+      .doc-item .name { font-weight: 600; font-size: .92rem; overflow-wrap: anywhere; }
+      .doc-item .info { font-size: .78rem; color: var(--ink-2); font-family: "IBM Plex Mono", monospace; }
+      .tag {
+        font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase;
+        padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+      }
+      .tag.sample { background: var(--accent-soft); color: var(--accent); }
+      .tag.mine { background: var(--amber-soft); color: var(--amber); }
+      .icon-btn {
+        border: 1px solid var(--line); background: var(--panel); color: var(--ink-2);
+        border-radius: 8px; width: 36px; height: 36px; min-height: 36px; flex: none;
+        display: inline-flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1;
+      }
+      .icon-btn:hover { color: var(--danger); border-color: var(--danger); }
+      .empty-note { color: var(--ink-2); font-size: .9rem; border: 1px dashed var(--line); border-radius: 8px; padding: 14px; text-align: center; }
+
+      .add-box { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; }
+      .add-box h3 { font-size: .95rem; margin: 0 0 8px; }
+      label.f-label { display: block; font-size: .8rem; font-weight: 600; color: var(--ink-2); margin: 10px 0 5px; }
+      input[type="text"], textarea {
+        width: 100%; font: inherit; font-size: .95rem; color: var(--ink);
+        background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px;
+      }
+      textarea { resize: vertical; min-height: 110px; }
+      input:focus, textarea:focus { outline: 2px solid var(--accent); outline-offset: 1px; border-color: transparent; }
+      .btn {
+        border: none; border-radius: 8px; padding: 10px 18px; font-weight: 700;
+        background: var(--accent); color: var(--accent-ink); min-height: 44px;
+      }
+      .btn:hover { filter: brightness(1.07); }
+      .btn.ghost { background: transparent; color: var(--accent); border: 1.5px solid var(--accent); }
+      .btn.small { min-height: 38px; padding: 7px 14px; font-size: .9rem; }
+      input[type="file"] {
+        width: 100%; font-size: .9rem; color: var(--ink-2); cursor: pointer;
+        background: var(--bg); border: 1.5px dashed var(--line); border-radius: 8px;
+        padding: 8px 10px; min-height: 48px;
+      }
+      input[type="file"]:hover { border-color: var(--accent); }
+      input[type="file"]::file-selector-button {
+        font: inherit; font-weight: 700; border: none; border-radius: 6px;
+        background: var(--accent); color: var(--accent-ink);
+        padding: 9px 14px; margin-right: 10px; cursor: pointer; min-height: 36px;
+      }
+      .status-line { font-size: .82rem; color: var(--accent); font-family: "IBM Plex Mono", monospace; margin-top: 10px; min-height: 1.2em; }
+
+      /* ---------- Ask / answer ---------- */
+      .ask-row { display: flex; gap: 10px; }
+      .ask-row input { flex: 1; font-size: 1rem; padding: 12px 14px; }
+      .ask-row .btn { flex: none; }
+      @media (max-width: 520px) { .ask-row { flex-direction: column; } .ask-row .btn { width: 100%; } }
+      .preset-label { display:flex; align-items:center; justify-content:space-between; gap:12px; margin:22px 0 10px; flex-wrap:wrap; }
+      .preset-label h3 { margin:0; font-size:1rem; letter-spacing:-.01em; }
+      .preset-label span { font-family:"IBM Plex Mono", monospace; font-size:.76rem; color: var(--ink-2); }
+      .chips { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 4px; }
+      @media (max-width: 620px) { .chips { grid-template-columns: 1fr; } }
+      .chip {
+        border: 1.5px solid var(--line); background: var(--panel); color: var(--ink);
+        border-radius: 16px; padding: 16px 16px 14px; font-size: .95rem; min-height: 86px;
+        text-align:left; display:flex; flex-direction:column; gap:8px; justify-content:space-between;
+        box-shadow: var(--shadow); transition: transform .16s ease, border-color .16s ease, box-shadow .16s ease;
+        width:100%;
+      }
+      .chip:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow-lg); }
+      .chip:active { transform: scale(.985); }
+      .chip .q { font-weight:700; line-height:1.35; font-size:.97rem; }
+      .chip .meta { display:flex; align-items:center; justify-content:space-between; font-family:"IBM Plex Mono", monospace; font-size:.72rem; letter-spacing:.04em; text-transform:uppercase; color: var(--accent); }
+      .chip .meta i { font-style:normal; background: var(--accent-soft); border-radius:999px; padding:4px 8px; font-weight:700; }
+      .chip .meta b { font-weight:700; }
+      .live-feedback { display:none; margin-top:12px; border-radius:12px; padding:12px 14px; font-size:.88rem; line-height:1.45; }
+      .live-feedback.show { display:block; }
+      .live-feedback.ok { background: var(--accent-soft); color: var(--ink); border:1px solid var(--line); }
+      .live-feedback.warn { background: var(--amber-soft); color: var(--ink); border:1px solid var(--line); }
+      .live-feedback b { color: var(--accent); }
+      .answer-box {
+        margin-top: 18px; border: 1.5px solid var(--accent);
+        background: var(--panel-2); border-radius: 12px; padding: 18px 20px; display: none;
+      }
+      .answer-box.show { display: block; }
+      .answer-box .a-label {
+        font-family: "IBM Plex Mono", monospace; font-size: .72rem; font-weight: 600;
+        letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 6px;
+      }
+      .answer-box p { margin: 0; font-size: 1rem; }
+      .cite {
+        display: inline-block; font-family: "IBM Plex Mono", monospace; font-size: .72rem; font-weight: 600;
+        background: var(--accent); color: var(--accent-ink); border: none; border-radius: 5px;
+        padding: 1px 7px; margin: 0 2px; vertical-align: 2px; min-height: 0; cursor: pointer;
+      }
+      .cite:hover { filter: brightness(1.15); }
+      .answer-box.notfound { border-color: var(--amber); }
+      .answer-box.notfound .a-label { color: var(--amber); }
+
+      .retrieved { margin-top: 20px; display: none; }
+      .retrieved.show { display: block; }
+      .retrieved h3 { font-size: .95rem; margin: 0 0 4px; }
+      .retrieved .sub { font-size: .84rem; color: var(--ink-2); margin: 0 0 12px; }
+      .chunk {
+        border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; margin-bottom: 10px;
+        background: var(--panel); transition: border-color .2s, box-shadow .2s, transform .15s ease;
+        cursor: pointer; text-align:left; width:100%;
+      }
+      .chunk:hover { border-color: var(--accent); transform: translateY(-1px); box-shadow: var(--shadow); }
+      .chunk.is-selected { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); background: var(--panel-2); }
+      .chunk .click-hint { font-family:"IBM Plex Mono", monospace; font-size:.7rem; letter-spacing:.05em; text-transform:uppercase; color: var(--accent); margin-top:10px; display:block; }
+      .chunk.is-selected .click-hint { color: var(--ink); }
+      .rank-badge {
+        width: 26px; height: 26px; border-radius: 50%; flex: none;
+        background: var(--accent); color: var(--accent-ink);
+        font-family: "IBM Plex Mono", monospace; font-size: .8rem; font-weight: 600;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .chunk.flash { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+      .chunk-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; }
+      .chunk-head .src { font-weight: 700; font-size: .88rem; }
+      .chunk-head .cnum { font-family: "IBM Plex Mono", monospace; font-size: .75rem; color: var(--ink-2); }
+      .score { margin-left: auto; display: flex; align-items: center; gap: 8px; font-family: "IBM Plex Mono", monospace; font-size: .78rem; color: var(--ink-2); }
+      .score .bar { width: 90px; height: 7px; border-radius: 99px; background: var(--panel-2); overflow: hidden; border: 1px solid var(--line); }
+      .score .bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; transition: width .6s ease; }
+      @media (prefers-reduced-motion: reduce) { .score .bar i { transition: none; } }
+      .chunk p { margin: 0; font-size: .92rem; color: var(--ink-2); }
+      .chunk mark { background: var(--amber-soft); color: inherit; padding: 0 2px; border-radius: 3px; }
+
+      /* ---------- Sections ---------- */
+      section.block { margin-top: 52px; }
+      section.block > h2 { font-size: 1.6rem; letter-spacing: -0.015em; margin: 0 0 6px; }
+      section.block > p.intro-p { color: var(--ink-2); max-width: 68ch; margin: 0 0 18px; }
+      .concepts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+      @media (max-width: 760px) { .concepts { grid-template-columns: 1fr; } }
+      .concept { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px; box-shadow: var(--shadow); }
+      .concept h3 { margin: 0 0 6px; font-size: 1.02rem; }
+      .concept h3 .n { color: var(--accent); font-family: "IBM Plex Mono", monospace; font-size: .85rem; margin-right: 6px; }
+      .concept p { margin: 0 0 10px; font-size: .92rem; color: var(--ink-2); }
+      .concept code, .inline-code {
+        font-family: "IBM Plex Mono", monospace; font-size: .82em;
+        background: var(--panel-2); border: 1px solid var(--line); border-radius: 5px; padding: 1px 6px;
+      }
+      .concept .here { font-size: .85rem; color: var(--ink); border-top: 1px dashed var(--line); padding-top: 10px; margin: 0; }
+      .concept .here b { color: var(--accent); }
+
+      .code-card { background: var(--code-bg); border-radius: var(--radius); overflow: hidden; box-shadow: var(--shadow); }
+      .code-head {
+        display: flex; align-items: center; justify-content: space-between; gap: 10px;
+        padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,.09);
+        font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--code-dim);
+      }
+      .code-head .btn { background: transparent; color: var(--code-key); border: 1px solid rgba(255,255,255,.25); min-height: 38px; }
+      pre.code {
+        margin: 0; padding: 18px; overflow-x: hidden;
+        font-family: "IBM Plex Mono", monospace; font-size: .82rem; line-height: 1.65;
+        color: var(--code-ink); white-space: pre-wrap; word-break: break-word;
+      }
+      pre.code .cm { color: var(--code-dim); }
+      pre.code .kw { color: var(--code-key); }
+
+      .script-box {
+        background: var(--accent-soft); border: 1px solid var(--line); border-radius: var(--radius);
+        padding: 18px 20px; margin-bottom: 16px;
+      }
+      .script-box h3 { margin: 0 0 6px; font-size: 1rem; }
+      .script-box p { margin: 0; font-size: .98rem; }
+      details.qa {
+        background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius);
+        margin-bottom: 10px; box-shadow: var(--shadow);
+      }
+      details.qa summary { padding: 14px 18px; font-weight: 700; cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+      details.qa summary::-webkit-details-marker { display: none; }
+      details.qa summary::after { content: "+"; font-size: 1.3rem; color: var(--accent); font-weight: 600; flex: none; }
+      details.qa[open ] summary::after { content: "–"; }
+      details.qa .a { padding: 0 18px 16px; color: var(--ink-2); font-size: .95rem; }
+      details.qa .a p { margin: 0; }
+
+      .resume-box { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+      .resume-box h3 { margin: 0 0 4px; font-size: 1.05rem; }
+      .resume-box .role { font-family: "IBM Plex Mono", monospace; font-size: .8rem; color: var(--accent); margin-bottom: 10px; }
+      .resume-box ul { margin: 0 0 14px; padding-left: 20px; color: var(--ink-2); font-size: .94rem; }
+      .resume-box li { margin-bottom: 5px; }
+      .copy-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+      .copy-msg { font-size: .85rem; color: var(--accent); font-family: "IBM Plex Mono", monospace; }
+
+      footer { margin-top: 48px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--ink-2); font-size: .86rem; }
+      footer p { margin: 0; }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ================= HERO ================= -->
+      <header class="hero">
+        <div class="hero-inner">
+          <div>
+            <span class="hero-pill"><span class="dot"></span>Live demo · runs entirely in your browser</span>
+            <h1>Ask your documents. <span class="hl">Get answers with sources.</span></h1>
+            <p class="lede">A working <strong>Retrieval-Augmented Generation (RAG)</strong> system: documents are split into chunks, converted into searchable vectors, and the chunks most relevant to your question are retrieved to build an answer <strong>only from those chunks</strong> — with a citation on every claim. Four sample documents on data analysis are already loaded, so you can ask a question right now.</p>
+            <div class="hero-ctas">
+              <a class="primary" href="#demo">Try the live demo</a>
+              <a class="ghost" href="#how">How RAG works</a>
+            </div>
+            <div class="hero-facts">
+              <span><b>TF-IDF</b> embeddings</span>
+              <span><b>Cosine</b> retrieval</span>
+              <span><b>No</b> API key needed</span>
+            </div>
+          </div>
+          <svg class="hero-art" viewBox="0 0 460 340" role="img" aria-label="Illustration of documents being searched: pages split into highlighted chunks, matched by a magnifying glass">
+            <!-- back document -->
+            <g class="float-b" opacity="0.55">
+              <rect x="52" y="38" width="170" height="220" rx="12" fill="#ffffff" opacity="0.14"/>
+              <rect x="74" y="66" width="100" height="10" rx="5" fill="#ffffff" opacity="0.5"/>
+              <rect x="74" y="90" width="126" height="7" rx="3.5" fill="#ffffff" opacity="0.3"/>
+              <rect x="74" y="106" width="126" height="7" rx="3.5" fill="#ffffff" opacity="0.3"/>
+              <rect x="74" y="122" width="88" height="7" rx="3.5" fill="#ffffff" opacity="0.3"/>
+            </g>
+            <!-- front document with chunks -->
+            <g class="float-a">
+              <rect x="96" y="58" width="190" height="248" rx="12" fill="#f4faf5"/>
+              <rect x="120" y="84" width="110" height="12" rx="6" fill="#14201a"/>
+              <rect x="120" y="112" width="142" height="34" rx="7" fill="#0b6e4f" opacity="0.16"/>
+              <rect x="130" y="122" width="122" height="6" rx="3" fill="#0b6e4f" opacity="0.75"/>
+              <rect x="130" y="134" width="96" height="6" rx="3" fill="#0b6e4f" opacity="0.45"/>
+              <rect x="120" y="156" width="142" height="7" rx="3.5" fill="#14201a" opacity="0.22"/>
+              <rect x="120" y="171" width="142" height="7" rx="3.5" fill="#14201a" opacity="0.22"/>
+              <rect x="120" y="186" width="104" height="7" rx="3.5" fill="#14201a" opacity="0.22"/>
+              <rect x="120" y="207" width="142" height="34" rx="7" fill="#b45309" opacity="0.16"/>
+              <rect x="130" y="217" width="110" height="6" rx="3" fill="#b45309" opacity="0.8"/>
+              <rect x="130" y="229" width="122" height="6" rx="3" fill="#b45309" opacity="0.45"/>
+              <rect x="120" y="255" width="142" height="7" rx="3.5" fill="#14201a" opacity="0.22"/>
+              <rect x="120" y="270" width="86" height="7" rx="3.5" fill="#14201a" opacity="0.22"/>
+            </g>
+            <!-- magnifier -->
+            <g class="float-b">
+              <circle cx="330" cy="150" r="62" fill="#3ddc97" opacity="0.14"/>
+              <circle cx="330" cy="150" r="52" fill="none" stroke="#3ddc97" stroke-width="9"/>
+              <line x1="368" y1="190" x2="414" y2="238" stroke="#3ddc97" stroke-width="13" stroke-linecap="round"/>
+              <rect x="306" y="128" width="48" height="7" rx="3.5" fill="#3ddc97"/>
+              <rect x="306" y="144" width="48" height="7" rx="3.5" fill="#3ddc97" opacity="0.65"/>
+              <rect x="306" y="160" width="32" height="7" rx="3.5" fill="#3ddc97" opacity="0.4"/>
+            </g>
+            <!-- citation chip -->
+            <g class="float-a">
+              <rect x="286" y="256" width="132" height="40" rx="20" fill="#3ddc97"/>
+              <text x="352" y="281" text-anchor="middle" font-family="IBM Plex Mono, monospace" font-size="15" font-weight="600" fill="#07130c">source [1] ✓</text>
+            </g>
+            <!-- vector dots -->
+            <g fill="#ffffff">
+              <circle cx="66" cy="292" r="4" opacity="0.7"/><circle cx="86" cy="306" r="3" opacity="0.45"/>
+              <circle cx="52" cy="312" r="2.5" opacity="0.3"/><circle cx="420" cy="66" r="4" opacity="0.6"/>
+              <circle cx="398" cy="46" r="3" opacity="0.4"/><circle cx="438" cy="96" r="2.5" opacity="0.3"/>
+            </g>
+          </svg>
+        </div>
+      </header>
+
+      <!-- ================= PIPELINE ================= -->
+      <div class="pipeline-head">
+        <h2>The RAG pipeline, live</h2>
+        <p>chunk → embed → retrieve → answer</p>
+      </div>
+      <div class="pipeline-live-bar" id="pipelineLiveBar" role="status" aria-live="polite"><span class="pulse" aria-hidden="true"></span><span id="pipelineLiveText"><b>Ready.</b> Tap a preset question below or type your own — watch each step light up live.</span></div>
+      <div class="pipeline" id="pipelineSteps" aria-label="RAG pipeline status">
+        <div class="step s1" data-step="0" id="pipeStep0">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6"/><path d="M9 13h6M9 17h6"/></svg></div>
+          <span class="num">Step 1 · Load &amp; chunk<span class="live-dot"></span></span>
+          <h3>Chunks</h3>
+          <p>Documents are split into small overlapping passages that can be searched individually.</p>
+          <div class="viz viz-chunks" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="stat"><span id="statChunks">0</span> <small>chunks from <span id="statDocs">0</span> docs</small></span>
+        </div>
+        <div class="step s2" data-step="1" id="pipeStep1">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/></svg></div>
+          <span class="num">Step 2 · Embed<span class="live-dot"></span></span>
+          <h3>Vector index</h3>
+          <p>Every chunk becomes a TF-IDF vector — one weight per unique term in the documents.</p>
+          <div class="viz viz-bars" aria-hidden="true"><i style="height:45%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:100%"></i><i style="height:35%"></i><i style="height:70%"></i><i style="height:52%"></i></div>
+          <span class="stat"><span id="statVocab">0</span> <small>terms indexed</small></span>
+        </div>
+        <div class="step s3" data-step="2" id="pipeStep2">
+          <div class="icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+          <span class="num">Step 3 · Retrieve<span class="live-dot"></span></span>
+          <h3>Top match</h3>
+          <p>Your question is vectorised and ranked against every chunk by cosine similarity.</p>
+          <div class="viz viz-rank" aria-hidden="true"><i></i><i></i><i></i></div>
+          <span class="stat"><span id="statScore">—</span> <small id="statScoreLbl">ask something below</small></span>
+        </div>
+        <div class="step s4" data-step="3" id="pipeStep3">
+          <div class="icon"><svg viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></svg></div>
+          <span class="num">Step 4 · Answer<span class="live-dot"></span></span>
+          <h3>Grounded answer</h3>
+          <p>The answer is composed only from the retrieved chunks — every claim carries a citation.</p>
+          <div class="viz viz-answer" aria-hidden="true">“…filled with the median value.” <b>[1]</b></div>
+          <span class="stat">Top 3 <small>chunks per answer</small></span>
+        </div>
+      </div>
+
+      <!-- ================= MAIN ================= -->
+      <div class="main-grid" id="demo">
+
+        <!-- Documents -->
+        <div class="card" id="docsCard">
+          <div class="card-head">
+            <span class="icon"><svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V4H6.5A2.5 2.5 0 0 0 4 6.5z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg></span>
+            <h2>Knowledge base</h2>
+          </div>
+          <p class="sub">These are the only documents the system can answer from. Add your own and the index rebuilds instantly.</p>
+          <ul class="doc-list" id="docList"></ul>
+          <div class="empty-note" id="emptyNote" style="display:none">No documents loaded. Add one below — the system can only answer from documents.</div>
+
+          <div class="add-box">
+            <h3>Add a document</h3>
+            <label class="f-label" for="fileInput" style="margin-top:0">Upload a .txt or .md file</label>
+            <input type="file" id="fileInput" accept=".txt,.md,.text" multiple />
+            <label class="f-label" for="pasteTitle">…or paste text — title</label>
+            <input type="text" id="pasteTitle" placeholder="e.g. My SQL revision notes" />
+            <label class="f-label" for="pasteText">Document text</label>
+            <textarea id="pasteText" placeholder="Paste any notes, article or documentation here…"></textarea>
+            <div style="margin-top:12px">
+              <button class="btn small" id="addPasteBtn" type="button">Add document &amp; rebuild index</button>
+            </div>
+            <p class="status-line" id="statusLine" role="status"></p>
+          </div>
+        </div>
+
+        <!-- Ask -->
+        <div>
+          <div class="card">
+            <div class="card-head">
+              <span class="icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3M11 8v3l2 2"/></svg></span>
+              <h2>Ask a question</h2>
+            </div>
+            <p class="sub">Live demo — type any question or tap a big preset card below. The pipeline above lights up step by step, then you get a grounded answer with clickable sources. No API key, everything runs in your browser.</p>
+            <div class="demo-guide" aria-label="How to try the demo">
+              <div><b><span>1</span>Tap or type</b>Use a preset card or write your own question.</div>
+              <div><b><span>2</span>Watch it run</b>Chunk → Embed → Retrieve → Answer lights up live.</div>
+              <div><b><span>3</span>Tap a chunk</b>Click any retrieved chunk or citation [1] to inspect it.</div>
+            </div>
+            <form class="ask-row" id="askForm">
+              <input type="text" id="questionInput" placeholder="Ask anything from your documents… e.g. How do I handle missing values?" autocomplete="off" />
+              <button class="btn" type="submit" id="askBtn">Ask live →</button>
+            </form>
+            <div class="live-feedback" id="liveFeedback" role="status" aria-live="polite"></div>
+            <div class="preset-label"><h3>One-tap questions — try one now</h3><span>INSTANT · GROUNDED · WITH SOURCES</span></div>
+            <div class="chips" id="chipRow" aria-label="Example questions"></div>
+
+            <div class="answer-box" id="answerBox">
+              <div class="a-label" id="answerLabel">Answer · generated from retrieved chunks</div>
+              <p id="answerText"></p>
+            </div>
+
+            <div class="retrieved" id="retrievedBox">
+              <h3>Retrieved chunks — tap any chunk to inspect it</h3>
+              <p class="sub">Ranked by cosine similarity between the question vector and each chunk vector. Click a chunk to select it and see why it matched. This ranking is the “R” in RAG — the answer above uses only these passages.</p>
+              <div id="chunkList"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ================= HOW IT WORKS ================= -->
+      <section class="block" id="how">
+        <h2>How RAG works — the four ideas to know</h2>
+        <p class="intro-p">Every production RAG system — whether it uses LangChain, OpenAI embeddings and FAISS, or the TF-IDF version running on this page — is built from these same four steps.</p>
+        <div class="concepts">
+          <div class="concept">
+            <h3><span class="n">01</span>Chunking</h3>
+            <p>Documents are too long to search or feed to a model whole, so they are split into small passages called <strong>chunks</strong> — here, capped at roughly 55 words each (one or two full sentences) with a one-sentence overlap so meaning is not cut in half at a boundary.</p>
+            <p class="here"><b>On this page:</b> watch the chunk count change in the pipeline strip when you add or remove a document.</p>
+          </div>
+          <div class="concept">
+            <h3><span class="n">02</span>Embeddings</h3>
+            <p>Each chunk is converted into a list of numbers — a <strong>vector</strong> — that captures what the chunk is about. Chunks about similar topics end up with similar vectors. Production systems use neural embeddings; this page uses <code>TF-IDF</code> vectors, the classic version of the same idea.</p>
+            <p class="here"><b>On this page:</b> the vector index counts every unique term across all chunks.</p>
+          </div>
+          <div class="concept">
+            <h3><span class="n">03</span>Retrieval</h3>
+            <p>Your question is converted into a vector too, and the system compares it with every chunk vector using <strong>cosine similarity</strong>. The highest-scoring chunks are the most relevant passages — they are retrieved in milliseconds, without reading the whole document set.</p>
+            <p class="here"><b>On this page:</b> every retrieved chunk shows its real similarity score after you ask.</p>
+          </div>
+          <div class="concept">
+            <h3><span class="n">04</span>Generation</h3>
+            <p>The retrieved chunks are given to a language model as context, and it writes the answer <strong>from that context only</strong>. That is what keeps answers grounded and lets the system cite its sources. Here, the generator composes the answer from the best sentences of the top chunks — same grounding rule, no external knowledge.</p>
+            <p class="here"><b>On this page:</b> ask something the documents don’t cover and it will say so instead of making an answer up.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= PYTHON CODE ================= -->
+      <section class="block" id="code">
+        <h2>The same system in Python</h2>
+        <p class="intro-p">This page runs the pipeline in JavaScript so it works with no setup, but the logic is identical to this short Python version using <span class="inline-code">scikit-learn</span> — the code to show when an interviewer asks “can you explain your implementation?”</p>
+        <div class="code-card">
+          <div class="code-head">
+            <span>rag.py — chunk → embed → retrieve → generate</span>
+            <button class="btn small" id="copyCodeBtn" type="button">Copy code</button>
+          </div>
+          <pre class="code" id="pythonCode"></pre>
+        </div>
+      </section>
+
+      <!-- ================= INTERVIEW PREP ================= -->
+      <section class="block" id="interview">
+        <h2>Explain it in an interview</h2>
+        <p class="intro-p">A 30-second script, the questions interviewers actually ask about RAG, and resume bullets written from what this project really does.</p>
+
+        <div class="script-box">
+          <h3>Your 30-second explanation</h3>
+          <p>“I built a document question-answering system using RAG. The user adds documents, which I split into small overlapping chunks. Each chunk is converted into a TF-IDF vector and stored in an index. When a question comes in, I vectorise it the same way, retrieve the top chunks by cosine similarity, and generate the answer only from those chunks — so every answer carries a citation to its source passage. In production I would swap TF-IDF for neural embeddings like OpenAI or sentence-transformers with a vector database such as FAISS or Pinecone, and use an LLM for generation.”</p>
+        </div>
+
+        <details class="qa">
+          <summary>What is RAG, in one line?</summary>
+          <div class="a"><p>Retrieval-Augmented Generation: instead of answering from memory, the model first retrieves relevant passages from your documents and then generates the answer from those passages. It combines search with generation.</p></div>
+        </details>
+        <details class="qa">
+          <summary>Why not just fine-tune a model on the documents?</summary>
+          <div class="a"><p>Fine-tuning is expensive, slow to update, and the model can still hallucinate. With RAG you can add or remove a document and rebuild the index in seconds, and every answer can be traced back to a source chunk — which matters when the data changes often, like company reports or course notes.</p></div>
+        </details>
+        <details class="qa">
+          <summary>Why does chunk size matter?</summary>
+          <div class="a"><p>Chunks that are too big mix several topics, so retrieval becomes noisy and the generator gets unfocused context. Chunks that are too small lose context and split ideas across passages. A common starting point is a few hundred characters to a few hundred words, with a small overlap between consecutive chunks so a sentence is never cut off from its meaning.</p></div>
+        </details>
+        <details class="qa">
+          <summary>What is an embedding?</summary>
+          <div class="a"><p>A vector — a list of numbers — that represents the meaning of a piece of text. Texts with similar meaning get similar vectors, so “similarity search” becomes a maths problem: find the chunk vectors closest to the question vector, usually measured with cosine similarity.</p></div>
+        </details>
+        <details class="qa">
+          <summary>How does this project reduce hallucination?</summary>
+          <div class="a"><p>Two rules: the generator is only allowed to use retrieved chunks, and if no chunk scores above the relevance threshold, the system refuses to answer instead of guessing. Every sentence in the answer also carries a citation, so a user can verify it against the source passage in one click.</p></div>
+        </details>
+        <details class="qa">
+          <summary>What would you improve for production?</summary>
+          <div class="a"><p>Replace TF-IDF with neural embeddings for semantic matching (TF-IDF only matches shared words), store vectors in FAISS or Pinecone for scale, add PDF parsing, re-rank the top chunks with a cross-encoder, and generate with an LLM using a strict “answer only from context” prompt. I would also add evaluation — checking whether the retrieved chunks actually contain the answer.</p></div>
+        </details>
+
+        <div class="resume-box" style="margin-top:16px">
+          <h3>For your resume</h3>
+          <div class="role">RAG-Based Document Question Answering System · Python · scikit-learn (TF-IDF) · Cosine Similarity</div>
+          <ul>
+            <li>Built a Retrieval-Augmented Generation (RAG) system that answers questions from user-provided documents with source citations for every answer.</li>
+            <li>Implemented the full pipeline: document chunking with overlap, TF-IDF vectorisation, cosine-similarity retrieval of top-k passages, and grounded answer generation restricted to retrieved context.</li>
+            <li>Designed the system to refuse out-of-scope questions when no chunk passes the relevance threshold, reducing hallucinated answers.</li>
+          </ul>
+          <div class="copy-row">
+            <button class="btn ghost small" id="copyResumeBtn" type="button">Copy resume bullets</button>
+            <span class="copy-msg" id="copyMsg" role="status"></span>
+          </div>
+        </div>
+      </section>
+
+      <footer>
+        <p>Built as a self-contained demo: chunking, TF-IDF embeddings, cosine-similarity retrieval and grounded generation all run locally in your browser. Documents you add stay on this page and are never uploaded anywhere.</p>
+      </footer>
+    </div>
+
+    <script>
+      "use strict";
+
+      /* ============================================================
+         SAMPLE DOCUMENTS — data analysis notes, loaded by default
+         ============================================================ */
+      var SAMPLE_DOCS = [
+        {
+          title: "SQL for Data Analysts",
+          text: "SQL is the main language data analysts use to extract data from relational databases. A basic query uses SELECT to choose columns and FROM to choose the table. The WHERE clause filters rows before any grouping happens, for example selecting only orders from the year 2024.\n\nGROUP BY combines rows that share a value, such as one row per city, and is usually paired with aggregate functions. COUNT counts rows, SUM adds values, AVG finds the average, and MIN and MAX find the smallest and largest values. The HAVING clause filters groups after aggregation, while WHERE filters rows before aggregation.\n\nJOINs combine data from multiple tables. An INNER JOIN keeps only rows that match in both tables, while a LEFT JOIN keeps every row from the left table and adds matching data from the right table where it exists. Analysts use joins to connect, for example, an orders table with a customers table using a shared customer ID.\n\nSubqueries are queries written inside another query, useful for comparing a value against an overall average. Window functions such as ROW_NUMBER and RANK calculate values across a set of rows related to the current row, without collapsing them the way GROUP BY does. Sorting results with ORDER BY and limiting them with LIMIT are everyday tools for quick data exploration."
+        },
+        {
+          title: "Python & Pandas for Data Analysis",
+          text: "Pandas is the most widely used Python library for data analysis. Its central structure is the DataFrame, a table of rows and columns similar to an Excel sheet or a SQL table. Analysts usually load data with read_csv or read_excel, then inspect it with head, info, describe and shape to understand its size, columns and summary statistics.\n\nSelecting data is a core pandas skill. Square brackets select columns, loc selects rows and columns by label, and iloc selects them by position. Filtering rows with a condition, such as keeping only sales above a threshold, is done with a boolean mask inside square brackets.\n\nThe groupby method splits data into groups, applies an aggregation such as sum or mean, and combines the results — the same idea as GROUP BY in SQL. The merge function combines two DataFrames on a shared key, working like a SQL JOIN. Pivot tables reshape data so categories become columns, which is useful for summary reports.\n\nPandas is also used for data cleaning: drop_duplicates removes repeated rows, fillna replaces missing values, astype changes column data types, and to_datetime converts text into proper dates so time-based analysis becomes possible. For visualisation, pandas works closely with Matplotlib and Seaborn to draw bar charts, line charts and histograms directly from a DataFrame."
+        },
+        {
+          title: "Data Cleaning Checklist",
+          text: "Data cleaning is the process of fixing errors and inconsistencies in raw data before analysis, and it often takes more time than the analysis itself. Dirty data leads to wrong totals, misleading charts and bad business decisions, so analysts follow a repeatable checklist.\n\nMissing values are the most common problem. First measure how much data is missing in each column. Small amounts of missing numeric data can be filled with the mean or median; missing categories can be filled with the most frequent value or labelled as Unknown. If a column is mostly empty, dropping the column may be the better choice, and the decision should always be documented.\n\nDuplicate rows appear when data is collected twice or merged carelessly. Analysts check for duplicates on a unique key such as customer ID, then remove them with drop_duplicates in pandas or a DISTINCT check in SQL. Duplicates inflate counts and revenue figures if they are left in.\n\nOutliers are values far outside the normal range, like an age of 250 or a negative price. They can be genuine errors or real but extreme cases. Analysts detect them with summary statistics, box plots and the interquartile range method, then decide case by case whether to correct, cap or remove them.\n\nFinally, standardise the data: trim extra spaces, make text categories consistent (for example 'NY' and 'New York' should not be two categories), fix inconsistent date formats, and confirm every column has the correct data type — numbers stored as text cannot be summed or averaged."
+        },
+        {
+          title: "Power BI & Data Visualisation",
+          text: "Power BI is Microsoft's business intelligence tool, used by data analysts to turn raw data into interactive dashboards and reports. Data is imported or connected from sources like Excel, SQL databases and CSV files, cleaned in Power Query, and modelled by connecting tables with relationships — usually a star schema with one fact table and several dimension tables.\n\nDAX is the formula language of Power BI. Measures written in DAX calculate values such as total sales, average order value or year-over-year growth, and they recalculate automatically based on the filters a user selects in the dashboard. Common DAX functions include SUM, AVERAGE, CALCULATE, and time-intelligence functions such as TOTALYTD.\n\nChoosing the right chart is a core visualisation skill. Bar charts compare categories, line charts show trends over time, pie charts show parts of a whole but should be used sparingly because they are hard to compare precisely, and scatter plots reveal relationships between two numeric variables. A KPI card highlights a single headline number, such as total revenue, against a target.\n\nA good dashboard answers a business question at a glance: it shows the most important KPIs first, uses filters and slicers so users can explore by region, product or date, and avoids clutter. Analysts also use drill-down, so a viewer can move from a yearly total to monthly and daily detail inside the same visual."
+        }
+      ];
+
+      var EXAMPLE_QUESTIONS = [
+        "How do I handle missing values in a dataset?",
+        "What is the difference between WHERE and HAVING in SQL?",
+        "How does groupby work in pandas?",
+        "Which chart should I use to show a trend over time?",
+        "How do I remove duplicate rows?",
+        "What is DAX used for in Power BI?"
+      ];
+
+      /* ============================================================
+         RAG ENGINE — chunking, TF-IDF embeddings, cosine retrieval
+         ============================================================ */
+      var STOPWORDS = {};
+      ("a,an,the,is,are,was,were,be,been,being,do,does,did,how,what,which,who,whom,when,where,why,can,could,should,would,i,you,he,she,it,we,they,me,my,your,its,our,their,in,on,of,for,to,from,by,with,as,at,and,or,but,if,then,so,than,too,very,into,about,between,should,use,used,using").split(",").forEach(function (w) { STOPWORDS[w.trim()] = true; });
+
+      var state = {
+        docs: [],        // {id, title, origin: 'sample'|'mine', text}
+        chunks: [],      // {id, docId, docTitle, index, text, vector: Map, norm}
+        vocab: {},       // term -> idf
+        nextDocId: 1
+      };
+
+      function tokenize(text) {
+        return text.toLowerCase().replace(/[^a-z0-9\s]/g, " ").split(/\s+/).filter(function (w) { return w.length > 1; });
+      }
+      function contentTokens(text) {
+        return tokenize(text).filter(function (w) { return !STOPWORDS[w]; });
+      }
+      function splitSentences(text) {
+        var parts = text.replace(/\s+/g, " ").match(/[^.!?]+[.!?]+["']?|[^.!?]+$/g) || [text];
+        return parts.map(function (s) { return s.trim(); }).filter(Boolean);
+      }
+
+      /* Chunking: group sentences into ~55-word chunks, carrying the
+         last sentence of each chunk into the next one as overlap. */
+      var CHUNK_WORDS = 55;
+      function chunkDocument(doc) {
+        var sentences = [];
+        doc.text.split(/\n+/).forEach(function (para) {
+          splitSentences(para).forEach(function (s) { sentences.push(s); });
+        });
+        var chunks = [], current = [], count = 0;
+        sentences.forEach(function (s) {
+          var w = s.split(/\s+/).length;
+          if (count + w > CHUNK_WORDS && current.length) {
+            chunks.push(current.join(" "));
+            var last = current[current.length - 1];
+            current = [last]; count = last.split(/\s+/).length;
+          }
+          current.push(s); count += w;
+        });
+        if (current.length) chunks.push(current.join(" "));
+        return chunks.map(function (text, i) {
+          return { docId: doc.id, docTitle: doc.title, index: i + 1, text: text };
+        });
+      }
+
+      /* Embeddings: TF-IDF vector for every chunk. */
+      function buildIndex() {
+        state.chunks = [];
+        state.docs.forEach(function (doc) {
+          chunkDocument(doc).forEach(function (c) { state.chunks.push(c); });
+        });
+        var N = state.chunks.length, df = {};
+        state.chunks.forEach(function (c) {
+          var seen = {};
+          contentTokens(c.text).forEach(function (t) { if (!seen[t]) { seen[t] = true; df[t] = (df[t] || 0) + 1; } });
+        });
+        state.vocab = {};
+        Object.keys(df).forEach(function (t) { state.vocab[t] = Math.log((N + 1) / (df[t] + 1)) + 1; });
+        state.chunks.forEach(function (c, i) {
+          c.id = "chunk-" + i;
+          var tf = {}, total = 0;
+          contentTokens(c.text).forEach(function (t) { tf[t] = (tf[t] || 0) + 1; total++; });
+          c.vector = {}; c.norm = 0;
+          Object.keys(tf).forEach(function (t) {
+            var v = (tf[t] / Math.max(total, 1)) * (state.vocab[t] || 1);
+            c.vector[t] = v; c.norm += v * v;
+          });
+          c.norm = Math.sqrt(c.norm) || 1;
+        });
+        renderStats();
+        renderDocs();
+      }
+
+      function queryVector(question) {
+        var tf = {}, total = 0;
+        contentTokens(question).forEach(function (t) { tf[t] = (tf[t] || 0) + 1; total++; });
+        var vec = {}, norm = 0;
+        Object.keys(tf).forEach(function (t) {
+          if (state.vocab[t] === undefined) return;
+          var v = (tf[t] / Math.max(total, 1)) * state.vocab[t];
+          vec[t] = v; norm += v * v;
+        });
+        return { vec: vec, norm: Math.sqrt(norm) || 0 };
+      }
+
+      function cosine(q, chunk) {
+        if (!q.norm) return 0;
+        var dot = 0;
+        Object.keys(q.vec).forEach(function (t) { if (chunk.vector[t]) dot += q.vec[t] * chunk.vector[t]; });
+        return dot / (q.norm * chunk.norm);
+      }
+
+      var RELEVANCE_THRESHOLD = 0.04, TOP_K = 3;
+
+      /* Generation: pick the sentences from the retrieved chunks that
+         best match the question, and compose the answer from them only. */
+      function generateAnswer(question, retrieved) {
+        var qTerms = {};
+        contentTokens(question).forEach(function (t) { qTerms[t] = true; });
+        var scored = [];
+        retrieved.forEach(function (r, rank) {
+          splitSentences(r.chunk.text).forEach(function (s) {
+            var hits = 0;
+            contentTokens(s).forEach(function (t) { if (qTerms[t]) hits++; });
+            scored.push({ sentence: s, hits: hits, rank: rank, chunkRef: rank });
+          });
+        });
+        scored.sort(function (a, b) { return (b.hits - a.hits) || (a.rank - b.rank); });
+        var picked = [], usedChunks = {};
+        scored.forEach(function (s) {
+          if (picked.length >= 3) return;
+          if (s.hits === 0 && picked.length > 0) return;
+          if (picked.some(function (p) { return p.sentence === s.sentence; })) return;
+          picked.push(s); usedChunks[s.chunkRef] = true;
+        });
+        picked.sort(function (a, b) { return a.rank - b.rank; });
+        return picked;
+      }
+
+      /* ============================================================
+         UI
+         ============================================================ */
+      var $ = function (id) { return document.getElementById(id); };
+
+      function renderStats() {
+        $("statDocs").textContent = state.docs.length;
+        $("statChunks").textContent = state.chunks.length;
+        $("statVocab").textContent = Object.keys(state.vocab).length;
+      }
+
+      function renderDocs() {
+        var list = $("docList");
+        list.innerHTML = "";
+        $("emptyNote").style.display = state.docs.length ? "none" : "block";
+        state.docs.forEach(function (doc) {
+          var chunkCount = state.chunks.filter(function (c) { return c.docId === doc.id; }).length;
+          var li = document.createElement("li");
+          li.className = "doc-item";
+          var meta = document.createElement("div");
+          meta.className = "meta";
+          var name = document.createElement("div");
+          name.className = "name"; name.textContent = doc.title;
+          var info = document.createElement("div");
+          info.className = "info";
+          info.textContent = chunkCount + " chunks · " + doc.text.split(/\s+/).length + " words";
+          meta.appendChild(name); meta.appendChild(info);
+          var tag = document.createElement("span");
+          tag.className = "tag " + (doc.origin === "sample" ? "sample" : "mine");
+          tag.textContent = doc.origin === "sample" ? "Sample" : "Yours";
+          var del = document.createElement("button");
+          del.type = "button"; del.className = "icon-btn"; del.textContent = "✕";
+          del.setAttribute("aria-label", "Remove " + doc.title);
+          del.addEventListener("click", function () {
+            state.docs = state.docs.filter(function (d) { return d.id !== doc.id; });
+            buildIndex();
+            setStatus("Removed “" + doc.title + "”. Index rebuilt: " + state.chunks.length + " chunks.");
+            resetAnswer();
+          });
+          li.appendChild(meta); li.appendChild(tag); li.appendChild(del);
+          list.appendChild(li);
+        });
+      }
+
+      function setStatus(msg) { $("statusLine").textContent = msg; }
+
+      function resetAnswer() {
+        $("answerBox").className = "answer-box";
+        $("retrievedBox").className = "retrieved";
+        $("statScore").textContent = "—";
+        $("statScoreLbl").textContent = "ask something";
+        if(typeof resetPipelineVisual==="function") resetPipelineVisual();
+        if(typeof setLiveBar==="function") setLiveBar("<b>Ready.</b> Index rebuilt — tap a preset question or type your own to run the live pipeline.", "");
+        if(typeof setFeedback==="function") setFeedback("", "");
+      }
+
+      function escapeHtml(s) {
+        return s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+      }
+      function highlight(text, qTerms) {
+        return escapeHtml(text).replace(/[A-Za-z0-9]+/g, function (w) {
+          return qTerms[w.toLowerCase()] ? "<mark>" + w + "</mark>" : w;
+        });
+      }
+
+      var lastRetrieved = [];
+      var _pipeTimers = [];
+      var _isAsking = false;
+      function prefersReduced() { return window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+      function clearPipeTimers(){ _pipeTimers.forEach(function(t){ clearTimeout(t); }); _pipeTimers=[]; }
+      function setLiveBar(html, mode){
+        var bar=$("pipelineLiveBar"); if(!bar) return;
+        bar.className="pipeline-live-bar"+(mode==="busy"?" is-busy":mode==="done"?" is-done":"");
+        $("pipelineLiveText").innerHTML=html;
+      }
+      function setFeedback(html, kind){
+        var el=$("liveFeedback"); if(!el) return;
+        if(!html){ el.className="live-feedback"; el.innerHTML=""; return; }
+        el.className="live-feedback show "+(kind||"ok"); el.innerHTML=html;
+      }
+      function resetPipelineVisual(){
+        clearPipeTimers();
+        for(var i=0;i<4;i++){ var s=$("pipeStep"+i); if(s){ s.classList.remove("is-running"); s.classList.remove("is-done"); } }
+      }
+      function runPipelineAnimation(onDone){
+        resetPipelineVisual();
+        var reduce = prefersReduced();
+        var stepMs = reduce ? 30 : 280;
+        var labels=[
+          "<b>Step 1 · Chunk</b> — splitting documents into searchable passages…",
+          "<b>Step 2 · Embed</b> — converting your question to a TF-IDF vector…",
+          "<b>Step 3 · Retrieve</b> — ranking every chunk by cosine similarity…",
+          "<b>Step 4 · Answer</b> — composing a grounded answer from top chunks only…"
+        ];
+        setLiveBar(labels[0],"busy");
+        for(var idx=0; idx<4; idx++){
+          (function(i){
+            var t1=setTimeout(function(){
+              for(var j=0;j<4;j++){ var el=$("pipeStep"+j); if(el){ el.classList.toggle("is-running", j===i); if(j<i) el.classList.add("is-done"); } }
+              setLiveBar(labels[i],"busy");
+              var pipe=$("pipelineSteps"); if(pipe && i===0 && window.innerWidth<900){ /* keep in view on mobile */ }
+            }, i*stepMs);
+            _pipeTimers.push(t1);
+          })(idx);
+        }
+        var finish=setTimeout(function(){
+          for(var k=0;k<4;k++){ var e=$("pipeStep"+k); if(e){ e.classList.remove("is-running"); e.classList.add("is-done"); } }
+          onDone();
+        }, 4*stepMs + (reduce?20:60));
+        _pipeTimers.push(finish);
+      }
+
+      function ask(question) {
+        question = (question || "").trim();
+        if (!question) { $("questionInput").focus(); setFeedback("Type a question above, or tap any big preset card — the answer comes instantly from your documents.", "warn"); return; }
+        if (_isAsking) return;
+        if (!state.chunks.length) {
+          setLiveBar("<b>No documents.</b> Add a document first, then ask again.","");
+          showNotFound("There are no documents in the knowledge base, so there is nothing to retrieve from. Add a document first, then ask again.");
+          setFeedback("<b>No documents loaded.</b> Add a .txt / .md file or paste text on the left — indexing is instant.", "warn");
+          return;
+        }
+        _isAsking = true;
+        var btn=$("askBtn"); if(btn){ btn.textContent="Running…"; btn.disabled=true; }
+        setFeedback("<b>Live:</b> Searching "+state.chunks.length+" chunks across "+state.docs.length+" documents for “"+escapeHtml(question)+"” …", "ok");
+        // scroll pipeline into view on small screens so animation is visible
+        var barEl=$("pipelineLiveBar"); if(barEl && window.innerWidth<900){ barEl.scrollIntoView({behavior: prefersReduced()?"auto":"smooth", block:"center"}); }
+        runPipelineAnimation(function(){ _isAsking=false; if(btn){ btn.textContent="Ask live →"; btn.disabled=false; } doAsk(question); var ab=$("answerBox"); if(ab && ab.classList.contains("show")){ setTimeout(function(){ ab.scrollIntoView({behavior: prefersReduced()?"auto":"smooth", block:"nearest"}); }, 60); } });
+      }
+
+      function doAsk(question) {
+        var q = queryVector(question);
+        var ranked = state.chunks.map(function (c) { return { chunk: c, score: cosine(q, c) }; })
+          .sort(function (a, b) { return b.score - a.score; });
+        var top = ranked.filter(function (r) { return r.score >= RELEVANCE_THRESHOLD; }).slice(0, TOP_K);
+
+        $("statScore").textContent = ranked.length && ranked[0].score > 0 ? ranked[0].score.toFixed(2) : "0.00";
+        $("statScoreLbl").textContent = "cosine similarity";
+
+        if (!top.length) {
+          lastRetrieved = [];
+          setLiveBar("<b>Done · No match.</b> No chunk passed the relevance threshold — refusing to guess, as a grounded RAG should.", "");
+          setFeedback("<b>Instant feedback:</b> No strong match found. Try words that appear in your documents, or add a document on this topic — I will not make up an answer.", "warn");
+          showNotFound("I could not find this in your documents. No chunk scored above the relevance threshold (" + RELEVANCE_THRESHOLD + "), so the system will not guess — that is the anti-hallucination rule of RAG. Try rephrasing with words from the documents, or add a document that covers this topic.");
+          $("retrievedBox").className = "retrieved";
+          return;
+        }
+
+        lastRetrieved = top;
+        var picked = generateAnswer(question, top);
+        var box = $("answerBox");
+        box.className = "answer-box show";
+        $("answerLabel").textContent = "Answer · generated from retrieved chunks";
+        var html = picked.map(function (p) {
+          return escapeHtml(p.sentence) + ' <button type="button" class="cite" data-chunk="' + p.chunkRef + '" title="Jump to source chunk">[' + (p.chunkRef + 1) + "]</button>";
+        }).join(" ");
+        $("answerText").innerHTML = html;
+        box.querySelectorAll(".cite").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var el = $("retrieved-" + btn.getAttribute("data-chunk"));
+            if (el) {
+              selectChunk(el);
+              el.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "center" });
+            }
+          });
+        });
+
+        var qTerms = {};
+        contentTokens(question).forEach(function (t) { qTerms[t] = true; });
+        var cl = $("chunkList");
+        cl.innerHTML = "";
+        top.forEach(function (r, i) {
+          var div = document.createElement("div");
+          div.className = "chunk"; div.id = "retrieved-" + i;
+          div.setAttribute("role","button"); div.setAttribute("tabindex","0");
+          div.setAttribute("aria-label","Retrieved chunk "+(i+1)+" from "+r.chunk.docTitle+", cosine similarity "+r.score.toFixed(3)+". Tap to inspect.");
+          var pct = Math.min(100, Math.round(r.score * 220));
+          div.innerHTML =
+            '<div class="chunk-head">' +
+              '<span class="rank-badge">' + (i + 1) + "</span>" +
+              '<span class="src">' + escapeHtml(r.chunk.docTitle) + "</span>" +
+              '<span class="cnum">chunk ' + r.chunk.index + "</span>" +
+              '<span class="score">cosine ' + r.score.toFixed(3) +
+                '<span class="bar"><i style="width:' + pct + '%"></i></span></span>' +
+            "</div><p>" + highlight(r.chunk.text, qTerms) + '</p><span class="click-hint">Tap to inspect this source →</span>';
+          div.addEventListener("click", function(){ selectChunk(div); });
+          div.addEventListener("keydown", function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); selectChunk(div); } });
+          cl.appendChild(div);
+        });
+        $("retrievedBox").className = "retrieved show";
+        setLiveBar("<b>Done ✓</b> Top match cosine "+top[0].score.toFixed(3)+" from “"+escapeHtml(top[0].chunk.docTitle)+"” · "+top.length+" chunk"+(top.length>1?"s":"")+" used for this answer.", "done");
+        setFeedback("<b>Instant feedback:</b> Found "+top.length+" relevant chunk"+(top.length>1?"s":"")+" · best score <b>"+top[0].score.toFixed(3)+"</b>. Tap any chunk below or a citation like [1] to verify the source yourself.", "ok");
+        // auto-select first chunk so the interaction is obvious
+        var firstChunk=$("retrieved-0"); if(firstChunk) selectChunk(firstChunk, true);
+      }
+      function selectChunk(el, silent){
+        document.querySelectorAll(".chunk").forEach(function(c){ c.classList.remove("is-selected"); c.classList.remove("flash"); });
+        if(!el) return;
+        el.classList.add("is-selected"); el.classList.add("flash");
+        setTimeout(function(){ el.classList.remove("flash"); }, 1400);
+        if(!silent){
+          var hint=el.querySelector(".click-hint"); if(hint) hint.textContent="✓ Selected — this passage grounded the answer above";
+        }
+      }
+
+      function showNotFound(msg) {
+        var box = $("answerBox");
+        box.className = "answer-box show notfound";
+        $("answerLabel").textContent = "Answer · not found in the documents";
+        $("answerText").textContent = msg;
+      }
+
+      /* ---------- events ---------- */
+      $("askForm").addEventListener("submit", function (e) {
+        e.preventDefault();
+        ask($("questionInput").value);
+      });
+
+      var chipRow = $("chipRow");
+      var PRESET_TAGS = ["Missing values","SQL · WHERE vs HAVING","Pandas · groupby","Charts · Trends","Duplicates","Power BI · DAX"];
+      EXAMPLE_QUESTIONS.forEach(function (q, idx) {
+        var b = document.createElement("button");
+        b.type = "button"; b.className = "chip";
+        b.setAttribute("aria-label","Ask: "+q);
+        var qSpan=document.createElement("span"); qSpan.className="q"; qSpan.textContent=q;
+        var meta=document.createElement("span"); meta.className="meta";
+        var tag=document.createElement("i"); tag.textContent=PRESET_TAGS[idx]||"Try it";
+        var go=document.createElement("b"); go.textContent="Tap to ask →";
+        meta.appendChild(tag); meta.appendChild(go);
+        b.appendChild(qSpan); b.appendChild(meta);
+        b.addEventListener("click", function () { $("questionInput").value = q; ask(q); var ab=$("answerBox"); /* keep focus visible */ $("questionInput").scrollIntoView({behavior: prefersReduced()?"auto":"smooth", block:"nearest"}); });
+        chipRow.appendChild(b);
+      });
+      // Live typing feedback — instant, as user types
+      $("questionInput").addEventListener("input", function(){
+        var v=this.value.trim();
+        if(v.length>2){ setFeedback("<b>Ready to ask:</b> “"+escapeHtml(v)+"” — hit <b>Ask live</b> or press Enter and watch the pipeline run.", "ok"); }
+        else if(!v){ setFeedback("", ""); }
+      });
+      $("questionInput").addEventListener("keydown", function(e){ if(e.key==="Enter"){ /* form submit handles it */ } });
+
+      function addDoc(title, text, origin) {
+        state.docs.push({ id: state.nextDocId++, title: title, origin: origin, text: text });
+        buildIndex();
+      }
+
+      $("addPasteBtn").addEventListener("click", function () {
+        var title = $("pasteTitle").value.trim();
+        var text = $("pasteText").value.trim();
+        if (text.length < 40) { setStatus("Paste a little more text first — a document needs at least a few sentences."); return; }
+        addDoc(title || "Untitled document", text, "mine");
+        $("pasteTitle").value = ""; $("pasteText").value = "";
+        setStatus("Index rebuilt: " + state.chunks.length + " chunks across " + state.docs.length + " documents. Ask a question about it.");
+      });
+
+      $("fileInput").addEventListener("change", function () {
+        var files = Array.prototype.slice.call(this.files || []);
+        if (!files.length) return;
+        var pending = files.length;
+        files.forEach(function (file) {
+          var reader = new FileReader();
+          reader.onload = function () {
+            var text = String(reader.result || "").trim();
+            if (text.length >= 40) {
+              addDoc(file.name.replace(/\.(txt|md|text)$/i, ""), text, "mine");
+            }
+            if (--pending === 0) {
+              setStatus("Index rebuilt: " + state.chunks.length + " chunks across " + state.docs.length + " documents.");
+            }
+          };
+          reader.readAsText(file);
+        });
+        this.value = "";
+      });
+
+      /* ---------- Python code block (text set via JS so the pre stays clean) ---------- */
+      var PYTHON_CODE = [
+        "# rag.py — a minimal RAG system (same logic as this page)",
+        "from sklearn.feature_extraction.text import TfidfVectorizer",
+        "from sklearn.metrics.pairwise import cosine_similarity",
+        "",
+        "# 1) CHUNKING — split documents into small overlapping passages",
+        "def chunk(text, size=300, overlap=50):",
+        "    return [text[i:i + size] for i in range(0, len(text), size - overlap)]",
+        "",
+        "chunks, sources = [], []",
+        "for name, doc in documents.items():",
+        "    for piece in chunk(doc):",
+        "        chunks.append(piece); sources.append(name)",
+        "",
+        "# 2) EMBEDDINGS — TF-IDF here; production: OpenAI / sentence-transformers",
+        "vectorizer = TfidfVectorizer()",
+        "chunk_vectors = vectorizer.fit_transform(chunks)   # stored in FAISS in production",
+        "",
+        "# 3) RETRIEVAL — vectorise the question, rank chunks by cosine similarity",
+        "def retrieve(question, top_k=3):",
+        "    q = vectorizer.transform([question])",
+        "    scores = cosine_similarity(q, chunk_vectors)[0]",
+        "    best = scores.argsort()[::-1][:top_k]",
+        "    return [(chunks[i], sources[i], scores[i]) for i in best if scores[i] > 0.04]",
+        "",
+        "# 4) GENERATION — answer ONLY from retrieved context (LLM in production)",
+        "def answer(question):",
+        "    context = retrieve(question)",
+        "    if not context:",
+        '        return "Not found in the documents."   # anti-hallucination rule',
+        '    prompt = f"Answer using only this context:\\n{context}\\n\\nQuestion: {question}"',
+        "    return llm.generate(prompt)   # e.g. GPT / Claude / Llama"
+      ].join("\n");
+      $("pythonCode").textContent = PYTHON_CODE;
+
+      var RESUME_TEXT = [
+        "RAG-Based Document Question Answering System — Python, scikit-learn (TF-IDF), Cosine Similarity",
+        "• Built a Retrieval-Augmented Generation (RAG) system that answers questions from user-provided documents with source citations for every answer.",
+        "• Implemented the full pipeline: document chunking with overlap, TF-IDF vectorisation, cosine-similarity retrieval of top-k passages, and grounded answer generation restricted to retrieved context.",
+        "• Designed the system to refuse out-of-scope questions when no chunk passes the relevance threshold, reducing hallucinated answers."
+      ].join("\n");
+
+      function copyText(text, msgEl, doneMsg) {
+        function done() { msgEl.textContent = doneMsg; setTimeout(function () { msgEl.textContent = ""; }, 2500); }
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(done, function () { fallback(); });
+        } else { fallback(); }
+        function fallback() {
+          var ta = document.createElement("textarea");
+          ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta); ta.select();
+          try { document.execCommand("copy"); done(); } catch (e) { msgEl.textContent = "Copy failed — select the text manually."; }
+          document.body.removeChild(ta);
+        }
+      }
+      $("copyResumeBtn").addEventListener("click", function () { copyText(RESUME_TEXT, $("copyMsg"), "Copied — paste it into your resume."); });
+      $("copyCodeBtn").addEventListener("click", function () {
+        var m = $("copyMsg"); copyText(PYTHON_CODE, m, ""); this.textContent = "Copied ✓";
+        var btn = this; setTimeout(function () { btn.textContent = "Copy code"; }, 2000);
+      });
+
+      /* ---------- init ---------- */
+      SAMPLE_DOCS.forEach(function (d) { state.docs.push({ id: state.nextDocId++, title: d.title, origin: "sample", text: d.text }); });
+      buildIndex();
+      setStatus("Index ready: " + state.chunks.length + " chunks from " + state.docs.length + " sample documents.");
+    </script>
+  </body>
+</html>
